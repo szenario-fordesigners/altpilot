@@ -135,6 +135,18 @@ class AltPilotMetadata extends Behavior
             return;
         }
 
+        // Craft copied the alt from the source site (same alt translation key),
+        // so the source's status applies here too.
+        $from = $asset->propagatingFrom;
+        if (
+            $asset->propagating &&
+            $from instanceof Asset &&
+            $from->getAltTranslationKey() === $asset->getAltTranslationKey() &&
+            ($fromBehavior = $from->getBehavior('altPilotMetadata')) instanceof self
+        ) {
+            $this->setStatus($fromBehavior->getStatus());
+        }
+
         $status = $this->getStatus();
         Craft::info("AltPilotMetadata: Persisting status $status to DB for asset " . $asset->id . " on site " . $asset->siteId, 'altpilot');
 

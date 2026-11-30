@@ -43,6 +43,18 @@ class QueueService extends Component
         $dedupKey = $this->buildAssetKey($asset->id, $asset->siteId);
         $existing = $pendingJobIndex[$dedupKey] ?? null;
 
+        // Sites sharing the alt translation key share one alt value; a job queued
+        // for any of them already covers this site.
+        if ($existing === null || $this->isFailedJob($existing)) {
+            foreach ($this->getAltSiblingSiteIds($asset) as $siblingSiteId) {
+                $sibling = $pendingJobIndex[$this->buildAssetKey($asset->id, $siblingSiteId)] ?? null;
+                if ($sibling !== null && !$this->isFailedJob($sibling)) {
+                    $existing = $sibling;
+                    break;
+                }
+            }
+        }
+
         if ($existing !== null) {
             if ($this->isFailedJob($existing)) {
                 // Allow retry of a previously-failed job by falling through to push.
@@ -114,6 +126,32 @@ class QueueService extends Component
         }
 
         return $index;
+    }
+
+    /**
+     * Other site IDs whose alt shares this asset's translation key, i.e. Craft
+     * propagates one alt value between them (same language, or "not translatable").
+     *
+     * @return int[]
+     */
+    private function getAltSiblingSiteIds(Asset $asset): array
+    {
+        $key = $asset->getAltTranslationKey();
+        $siteIds = [];
+
+        foreach (Craft::$app->getSites()->getAllSiteIds() as $siteId) {
+            if ((int) $siteId === (int) $asset->siteId) {
+                continue;
+            }
+
+            $sibling = clone $asset;
+            $sibling->siteId = (int) $siteId;
+            if ($sibling->getAltTranslationKey() === $key) {
+                $siteIds[] = (int) $siteId;
+            }
+        }
+
+        return $siteIds;
     }
 
     private function isFailedJob(array $job): bool
