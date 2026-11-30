@@ -43,8 +43,8 @@ const handleCancel = () => {
       >
         <DialogTitle class="mb-2 text-lg font-bold">Overwrite Alt Text?</DialogTitle>
         <DialogDescription class="mb-4">
-          This will overwrite the existing alt text for <strong>{{ siteName }}</strong
-          >. This action cannot be undone.
+          This will overwrite the existing alt text for <strong>{{ siteName }}</strong>. This action
+          cannot be undone.
         </DialogDescription>
 
         <div class="mb-6 flex items-center gap-2">
