@@ -1,5 +1,10 @@
 # Release Notes for AltPilot
 
+## 5.1.4 - 2026-11-30
+
+- Show alt text once for sites that share it, instead of once per site, in the gallery, status counts and dashboard widget
+- Count languages instead of sites in the gallery and dashboard widget
+
 ## 5.1.3 - 2026-11-30
 
 - Generate alt text once for sites that share it (same language, or alt text not translatable) instead of once per site

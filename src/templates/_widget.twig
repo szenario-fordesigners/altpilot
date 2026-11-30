@@ -18,7 +18,7 @@
 
 	<div class="altpilot-flex">
 		<div class="altpilot-header">
-			alt texts for {{ imageTotal|number_format(0, ',', '.') }} images in {{ languageTotal|number_format(0, ',', '.') }} languages
+			alt texts for {{ imageTotal|number_format(0, ',', '.') }} images in {{ languageTotal|number_format(0, ',', '.') }} {{ languageTotal == 1 ? 'language' : 'languages' }}
 		</div>
 		<div class="altpilot-flex-row">
 			<div class="altpilot-total-count">

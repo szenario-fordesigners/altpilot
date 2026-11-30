@@ -278,7 +278,19 @@ class DatabaseService extends Component
     public function getStatusCounts(): array
     {
         $rows = $this->createMetadataStatusQuery()
-            ->select(['metadata.status', 'count' => 'COUNT(*)'])
+            // Sites sharing an alt translation key share one alt value: count it once.
+            // ponytail: mirrors ElementHelper::translationKey() at volume level; custom
+            // key formats need the element, so those count per site.
+            ->select([
+                'metadata.status',
+                'count' => new Expression(
+                    "COUNT(DISTINCT CONCAT([[metadata.assetId]], ':', CASE [[volumes.altTranslationMethod]]"
+                    . " WHEN 'none' THEN ''"
+                    . " WHEN 'language' THEN [[sites.language]]"
+                    . " WHEN 'siteGroup' THEN CONCAT('g', [[sites.groupId]])"
+                    . " ELSE CONCAT('s', [[sites.id]]) END))"
+                ),
+            ])
             ->groupBy(['metadata.status'])
             ->all();
 
@@ -365,7 +377,7 @@ class DatabaseService extends Component
 
         return [
             'imageTotal' => (int) (clone $metadataQuery)->count('DISTINCT [[metadata.assetId]]'),
-            'languageTotal' => (int) (clone $metadataQuery)->count('DISTINCT [[metadata.siteId]]'),
+            'languageTotal' => (int) (clone $metadataQuery)->count('DISTINCT [[sites.language]]'),
         ];
     }
 
@@ -378,6 +390,8 @@ class DatabaseService extends Component
             ->from(['metadata' => self::TABLE_NAME])
             ->innerJoin(['assets' => Table::ASSETS], '[[assets.id]] = [[metadata.assetId]]')
             ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[metadata.assetId]]')
+            ->innerJoin(['volumes' => Table::VOLUMES], '[[volumes.id]] = [[assets.volumeId]]')
+            ->innerJoin(['sites' => Table::SITES], '[[sites.id]] = [[metadata.siteId]]')
             ->where(['assets.kind' => Asset::KIND_IMAGE])
             ->andWhere(['elements.dateDeleted' => null])
             ->andWhere('[[metadata.volumeId]] = [[assets.volumeId]]')

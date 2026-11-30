@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useAssets } from '@/composables/useAssets';
 import { useGlobalState } from '@/composables/useGlobalState';
 const { sites } = useGlobalState();
+const languageCount = computed(() => new Set(sites.value.map((site) => site.language)).size);
 const { sort, fetchAssets, filter, pagination } = useAssets();
 
 const filterOptions = [
@@ -43,7 +45,8 @@ const onSortChange = (event: Event) => {
       <div>
         <div class="mb-ap-title-p text-sm text-ap-dark-green">showing results</div>
         <div class="text-xl text-ap-dark-green">
-          alt texts for {{ pagination?.total || 0 }} images in {{ sites.length }} languages
+          alt texts for {{ pagination?.total || 0 }} images in {{ languageCount }}
+          {{ languageCount === 1 ? 'language' : 'languages' }}
         </div>
       </div>
 

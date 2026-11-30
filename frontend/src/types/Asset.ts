@@ -7,6 +7,8 @@ export type Asset = {
   title: string;
   alt: string | null;
   status: 0 | 1 | 2;
+  /** Craft's alt translation key: sites with the same key share one alt value. */
+  altKey: string;
 };
 
 export type MultiLanguageAsset = {

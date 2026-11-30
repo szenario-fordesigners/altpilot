@@ -5,6 +5,7 @@ import { useGlobalState } from '@/composables/useGlobalState';
 import { useAssetGeneration } from '@/composables/useAssetGeneration';
 import { useStorage, useMagicKeys, useFocusWithin } from '@vueuse/core';
 import type { Asset, MultiLanguageAsset } from '@/types/Asset';
+import type { Site } from '@/types/Site';
 import { assetStatusShort } from '@/utils/assetStatus';
 import OverwriteConfirmationDialog from '@/components/OverwriteConfirmationDialog.vue';
 
@@ -28,7 +29,18 @@ const currentAsset = computed(
   () => (props.asset[currentSiteId.value] ?? Object.values(props.asset)[0]) as Asset,
 );
 
-const assetSites = computed(() => sites.value.filter((site) => props.asset[site.id]));
+// Sites sharing an alt translation key share one alt value in Craft: show it once,
+// on the current site if it's in the group.
+const assetSites = computed(() => {
+  const byKey = new Map<string, Site>();
+  for (const site of sites.value) {
+    const key = props.asset[site.id]?.altKey;
+    if (key !== undefined && (!byKey.has(key) || site.id === currentSiteId.value)) {
+      byKey.set(key, site);
+    }
+  }
+  return [...byKey.values()];
+});
 
 const currentSiteHandle = computed(() => {
   return sites.value.find((site) => site.id === currentSiteId.value)?.handle ?? null;

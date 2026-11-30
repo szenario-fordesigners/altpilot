@@ -178,6 +178,8 @@ class AltPilotMetadata extends Behavior
             'title' => (string) $asset->title,
             'alt' => ($altText === null || $altText === '') ? null : (string) $altText,
             'status' => (int) $status,
+            // Sites with the same key share one alt value; the UI shows it once.
+            'altKey' => $asset->getAltTranslationKey(),
         ];
     }
 
