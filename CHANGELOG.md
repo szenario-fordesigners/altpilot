@@ -1,5 +1,11 @@
 # Release Notes for AltPilot
 
+## Unreleased
+
+- Generate alt text once for sites that share it (same language, or alt text not translatable) instead of once per site
+- Fix sites that share alt text showing as missing after it was generated or edited on another site
+- Repair existing alt text statuses of sites that share alt text on update
+
 ## 5.1.2 - 2026-11-11
 
 - Generate alt texts with GPT-6 Luna, since OpenAI is retiring GPT-5 Nano (December 11, 2026) and GPT-4o (January 14, 2027)
