@@ -1,0 +1,100 @@
+name: Publish Release
+run-name: Publish release ${{ inputs.version }}
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Semver version to tag and publish (e.g. 5.1.3)'
+                required: true
+                type: string
+
+concurrency:
+    group: publish-release
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write # Required to push the release tag
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+
+            # 1. Validate version format, immutability, composer.json and changelog before building.
+            - name: Validate release version
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: |
+                  if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+                      echo "::error::Version '$VERSION' is not valid semver (expected e.g. 5.1.3 or 5.2.0-beta.1 without a leading 'v')."
+                      exit 1
+                  fi
+
+                  if git rev-parse --verify --quiet "refs/tags/$VERSION" >/dev/null; then
+                      echo "::error::Tag '$VERSION' already exists. Stable versions on Packagist and the Craft Plugin Store are immutable — bump to a new version instead."
+                      exit 1
+                  fi
+
+                  # Packagist skips tags that don't match the version in composer.json.
+                  COMPOSER_VERSION="$(jq -r '.version // empty' composer.json)"
+                  if [[ -n "$COMPOSER_VERSION" && "$COMPOSER_VERSION" != "$VERSION" ]]; then
+                      echo "::error::composer.json version is '$COMPOSER_VERSION', expected '$VERSION'. Bump it before publishing."
+                      exit 1
+                  fi
+
+                  ESCAPED_VERSION="${VERSION//./\\.}"
+                  if ! grep -qE "^## ${ESCAPED_VERSION}( |$)" CHANGELOG.md; then
+                      echo "::error::CHANGELOG.md is missing a '## $VERSION' heading. Add release notes before publishing."
+                      exit 1
+                  fi
+
+            # 2. Setup Node + pnpm
+            - uses: pnpm/action-setup@v6.1.1
+              with:
+                  version: 12.22.0
+            - uses: actions/setup-node@v7.1.0
+              with:
+                  node-version: 26.13.1
+                  cache: pnpm
+                  cache-dependency-path: frontend/pnpm-lock.yaml
+
+            # 3. Build the frontend (type-check + vite build via run-p).
+            - name: Build frontend assets
+              run: |
+                  cd frontend
+                  pnpm install --frozen-lockfile
+                  pnpm build
+
+            # 4. Verify the expected asset-bundle files were built.
+            - name: Verify built assets
+              run: |
+                  for file in \
+                      src/assetbundles/altpilotfrontend/dist/main.js \
+                      src/assetbundles/altpilotfrontend/dist/frontend.css; do
+                      if [[ ! -s "$file" ]]; then
+                          echo "::error::Expected build artifact '$file' is missing or empty."
+                          exit 1
+                      fi
+                  done
+
+            # 5. Commit built assets onto a detached commit and push the immutable tag once.
+            #    `main` stays clean; Craft Plugin Store & Packagist index the final commit directly,
+            #    and Craft's `craftcms/new-release` dispatch triggers create-release.yml for the GitHub Release.
+            - name: Tag and push release
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: |
+                  git config user.name "GitHub Actions"
+                  git config user.email "actions@github.com"
+
+                  git checkout --detach HEAD
+
+                  # Force-add the built bundle (path comes from frontend/vite.config.ts).
+                  git add -f src/assetbundles/altpilotfrontend/dist
+
+                  git commit -m "Build assets for $VERSION"
+                  git tag -a "$VERSION" -m "Release $VERSION"
+                  git push origin "refs/tags/$VERSION"
