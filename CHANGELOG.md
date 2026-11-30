@@ -1,10 +1,11 @@
 # Release Notes for AltPilot
 
-## Unreleased
+## 5.1.3 - 2026-11-30
 
 - Generate alt text once for sites that share it (same language, or alt text not translatable) instead of once per site
 - Fix sites that share alt text showing as missing after it was generated or edited on another site
 - Repair existing alt text statuses of sites that share alt text on update
+- Update dependencies
 
 ## 5.1.2 - 2026-11-11
 
